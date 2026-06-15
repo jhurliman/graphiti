@@ -280,7 +280,17 @@ class NeptuneDriver(GraphDriver):
     async def execute_query(
         self, cypher_query_, **kwargs: Any
     ) -> tuple[list[dict[str, Any]], None, None]:
+        # Callers follow the same convention as the Neo4j driver and pass the
+        # Cypher parameters under a ``params`` kwarg, e.g.
+        # ``execute_query(query, params=filter_params, routing_='r')``
+        # (see search_utils.node_similarity_search). Pull that dict up to the top
+        # level so its keys (e.g. ``$group_ids``) are real query parameters;
+        # otherwise they would be nested under a literal ``"params"`` key and
+        # Neptune raises ``MalformedQueryException: MissingParameter``.
+        nested = kwargs.pop('params', None)
         params = dict(kwargs)
+        if isinstance(nested, dict):
+            params = {**nested, **params}
         if isinstance(cypher_query_, list):
             result: list[dict[str, Any]] = []
             for q in cypher_query_:
