@@ -151,6 +151,12 @@ class NeptuneDriver(GraphDriver):
         if not host:
             raise ValueError('You must provide an endpoint to create a NeptuneDriver')
 
+        # The base GraphDriver declares ``_database`` and graphiti reads it (e.g.
+        # ``if group_id != self.driver._database`` in ``Graphiti.add_episode``), so
+        # it must be set. Neptune is a single graph with no named databases, so the
+        # default maps to the default (empty) group id used by ``get_default_group_id``.
+        self._database = ''
+
         if host.startswith('neptune-db://'):
             # This is a Neptune Database Cluster
             endpoint = host.replace('neptune-db://', '')
